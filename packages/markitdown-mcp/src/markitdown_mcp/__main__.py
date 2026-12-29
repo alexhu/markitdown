@@ -1,5 +1,6 @@
 import sys
 
+from markitdown_mcp.host_policy import is_loopback_bind_host
 from markitdown_mcp.server import mcp
 
 
@@ -30,7 +31,16 @@ def main() -> None:
         sys.exit(1)
 
     if args.sse:
-        mcp.settings.host = args.host if args.host is not None else "127.0.0.1"
+        host = args.host if args.host is not None else "127.0.0.1"
+        if not is_loopback_bind_host(host):
+            print(
+                "SSE mode only supports loopback hosts "
+                f"(refusing {host!r}). Use 127.0.0.1 or localhost, "
+                "or place an authenticated gateway in front of the server.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        mcp.settings.host = host
         mcp.settings.port = args.port if args.port is not None else 3001
         mcp.run(transport="sse")
     else:
